@@ -17,12 +17,21 @@ public class Starship {
     private int maxCargoCapacity;
 
     public Starship(String name) {
+        this(name, 100, 500);
+    }
+
+    /**
+     * Fuel is capped at {@code maxFuelCapacity}. Cargo capacity comes from the caller.
+     * {@link GameEngine} originally called a constructor with this shape, but the class
+     * only defined {@link #Starship(String)}.
+     */
+    public Starship(String name, int fuelLevel, int maxCargoCapacity) {
         this.name = name;
-        this.fuelLevel = 100;
         this.maxFuelCapacity = 200;
+        this.fuelLevel = Math.min(Math.max(fuelLevel, 0), this.maxFuelCapacity);
         this.crew = new ArrayList<>();
         this.cargo = new HashMap<>();
-        this.maxCargoCapacity = 500;
+        this.maxCargoCapacity = maxCargoCapacity;
     }
 
     public void addCrewMember(CrewMember member) {
@@ -35,6 +44,58 @@ public class Starship {
 
     public List<CrewMember> getCrew() {
         return new ArrayList<>(crew);
+    }
+
+    public void addResource(Resource resource) {
+        if (resource == null) {
+            throw new IllegalArgumentException("Resource is required");
+        }
+        addResource(resource.getType(), resource.getQuantity());
+    }
+
+    public void removeResource(ResourceType type, int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Amount must be positive");
+        }
+        int current = getResourceQuantity(type);
+        if (current < amount) {
+            throw new IllegalStateException("Not enough " + type);
+        }
+        int left = current - amount;
+        if (left == 0) {
+            cargo.remove(type);
+        } else {
+            cargo.put(type, left);
+        }
+    }
+
+    public void removeCrewMemberAt(int index) {
+        if (index < 0 || index >= crew.size()) {
+            throw new IllegalArgumentException("No such crew member");
+        }
+        crew.remove(index);
+    }
+
+    public Map<ResourceType, Integer> getCargo() {
+        return Map.copyOf(cargo);
+    }
+
+    /**
+     * Rebuilds ship stores from a saved expedition. Bypasses the four-person recruit check
+     * so a saved crew comes back intact.
+     */
+    public void restoreState(int fuel, int maxFuel, int maxCargo, Map<ResourceType, Integer> storedCargo, List<CrewMember> members) {
+        this.maxFuelCapacity = maxFuel > 0 ? maxFuel : this.maxFuelCapacity;
+        this.fuelLevel = Math.min(Math.max(fuel, 0), this.maxFuelCapacity);
+        this.maxCargoCapacity = maxCargo;
+        this.cargo = new HashMap<>();
+        if (storedCargo != null) {
+            this.cargo.putAll(storedCargo);
+        }
+        this.crew = new ArrayList<>();
+        if (members != null) {
+            this.crew.addAll(members);
+        }
     }
 
     public void addResource(ResourceType type, int amount) {

@@ -13,14 +13,32 @@ public class Planet extends SpaceEntity {
 
     // Constructor
     public Planet(String name, PlanetType type) {
+        this(name, type, new Random());
+    }
+
+    public Planet(String name, PlanetType type, Random random) {
         super(name);
         this.type = type;
         this.resources = new ArrayList<>();
         this.inhabitants = new ArrayList<>();
         this.explored = false;
-        this.random = new Random();
+        this.random = random == null ? new Random() : random;
         generateResources();
         generateInhabitants();
+    }
+
+    public static Planet restore(String name, PlanetType type, boolean explored, List<Resource> resources, List<Alien> inhabitants) {
+        Planet planet = new Planet(name, type, new Random(0));
+        planet.resources.clear();
+        if (resources != null) {
+            planet.resources.addAll(resources);
+        }
+        planet.inhabitants.clear();
+        if (inhabitants != null) {
+            planet.inhabitants.addAll(inhabitants);
+        }
+        planet.explored = explored;
+        return planet;
     }
 
     private void generateResources() {
@@ -89,6 +107,21 @@ public class Planet extends SpaceEntity {
             return resources.get(index);
         }
         return null;
+    }
+
+    public Resource takeResource(int index) {
+        if (index >= 0 && index < resources.size()) {
+            return resources.remove(index);
+        }
+        return null;
+    }
+
+    public void insertResource(int index, Resource resource) {
+        if (resource == null) {
+            return;
+        }
+        int at = Math.max(0, Math.min(index, resources.size()));
+        resources.add(at, resource);
     }
 
     @Override
